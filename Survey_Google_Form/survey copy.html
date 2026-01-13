@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Executive Team Diagnostic </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #f5f7fa;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 60px auto;
+      background: #ffffff;
+      padding: 48px;
+      border-radius: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 28px;
+      color: #111827;
+      margin-bottom: 12px;
+    }
+
+    .meta {
+      text-align: center;
+      font-size: 14px;
+      color: #6b7280;
+      margin-bottom: 36px;
+    }
+
+    .question {
+      margin-bottom: 32px;
+      padding: 16px;
+      border-radius: 8px;
+      transition: background-color 0.2s, border 0.2s;
+    }
+
+    .question.unanswered {
+      background-color: #fef2f2;
+      border: 1px solid #dc2626;
+    }
+
+    .question p {
+      font-size: 16px;
+      font-weight: 500;
+      color: #111827;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 15px;
+      color: #374151;
+      cursor: pointer;
+    }
+
+    button {
+      margin-top: 40px;
+      width: 100%;
+      padding: 16px;
+      font-size: 16px;
+      background-color: #111827;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #000000;
+    }
+
+    .status {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 15px;
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+
+  <h1 id="title"></h1>
+  <div class="meta" id="subtitle"></div>
+
+  <form id="surveyForm" novalidate>
+    <input type="hidden" name="client" id="clientField" />
+    <input type="hidden" name="lang" id="langField" />
+
+    <div id="questions"></div>
+
+    <button type="submit" id="submitBtn">Submit</button>
+  </form>
+
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+const COPY = {
+  en: {
+    title: "TEAMSBridge™ Executive Team Diagnostic",
+    subtitle: "Please respond candidly based on your lived experience.",
+    scale: ["Strongly disagree", "Disagree", "Agree", "Strongly agree"],
+    submit: "Submit Diagnostic",
+    success: "Thank you for completing the diagnostic."
+  },
+  zh: {
+    title: "TEAMSBridge™ 高管团队诊断",
+    subtitle: "请根据您的真实体验坦诚作答。",
+    scale: ["非常不同意", "不同意", "同意", "非常同意"],
+    submit: "提交诊断",
+    success: "诊断已完成，感谢您的参与。"
+  }
+};
+
+/* QUESTIONS ARRAY — unchanged */
+const QUESTIONS = [
+  // ===== Trust =====
+  { id: "q01", category: "Trust", text: { en: "Within this executive team, sensitive issues and bad news are shared promptly and candidly.", zh: "在本高管团队中，敏感问题和不利信息能够被及时、坦诚地分享。" } },
+  { id: "q02", category: "Trust", text: { en: "I believe my peers on this team consistently act in the best interests of the enterprise, even when it conflicts with their functional agenda.", zh: "我相信团队中的同事在行动时，会始终以企业整体利益为先，即使这与其部门目标存在冲突。" } },
+  { id: "q03", category: "Trust", text: { en: "I am comfortable admitting to this team when I have made a mistake or misjudgment.", zh: "我可以坦然向团队承认自己的错误或判断失误。" } },
+  { id: "q04", category: "Trust", text: { en: "I trust my colleagues on this team to follow through on commitments made in our meetings.", zh: "我信任团队中的同事会兑现会议中所做出的承诺。" } },
+  { id: "q05", category: "Trust", text: { en: "Decisions we make as an executive team are transparent in rationale to each other, even when we disagree.", zh: "即使存在分歧，我们作为高管团队所做的决策，其背后的逻辑对彼此而言是透明的。" } },
+  { id: "q06", category: "Trust", text: { en: "We speak with one voice after decisions are made, regardless of prior debate in the room.", zh: "决策一旦做出，无论此前在会议室里有过怎样的讨论，我们都会对外保持统一口径。" } },
+  { id: "q07", category: "Trust", text: { en: "I believe others on this team would actively support me if I faced a major setback or external challenge.", zh: "如果我遭遇重大挫折或外部挑战，我相信团队中的其他成员会积极支持我。" } },
+  { id: "q08", category: "Trust", text: { en: "I feel safe raising ethical or reputational concerns, even if they slow down attractive opportunities.", zh: "即使可能拖慢有吸引力的机会，我也能安心提出道德或声誉方面的担忧。" } },
+
+  // ===== Empathy =====
+  { id: "q09", category: "Empathy", text: { en: "In this team, we take time to understand each other’s functional and personal constraints before pushing for decisions.", zh: "在推动决策之前，我们会花时间理解彼此在职能和个人层面的限制与挑战。" } },
+  { id: "q10", category: "Empathy", text: { en: "My peers show genuine interest in my pressures rather than dismissing them as excuses.", zh: "我的同事们对我面临的压力（董事会、投资者、监管机构、市场等）表现出真正的关切，而非视作借口予以否定。" } },
+  { id: "q11", category: "Empathy", text: { en: "When conflict arises, we work to understand underlying concerns rather than treating it as a win–lose argument.", zh: "当出现冲突时，我们会努力理解背后的深层关切，而非将其视为输赢之争。" } },
+  { id: "q12", category: "Empathy", text: { en: "As a team, we consider the human impact on employees and customers when making major decisions.", zh: "在做出重大战略或成本决策时，团队会考虑其对员工和客户的影响。" } },
+  { id: "q13", category: "Empathy", text: { en: "Members of this team are willing to flex timelines when a colleague is managing a critical personal issue.", zh: "当同事正面临重大的个人或健康问题时，团队愿意在时间表或期望上做出灵活调整。" } },
+  { id: "q14", category: "Empathy", text: { en: "We actively seek to understand how our decisions land on middle managers and frontline teams.", zh: "在最终敲定决策前，我们会主动了解这些决策对中层管理者和一线团队的影响。" } },
+  { id: "q15", category: "Empathy", text: { en: "I feel I can surface concerns about my own wellbeing without being perceived as weak.", zh: "我可以坦诚自己在身心健康或角色可持续性方面的担忧，而不会被视为软弱或不够投入。" } },
+  { id: "q16", category: "Empathy", text: { en: "We role-model listening and empathy, knowing it sets the tone for the organization.", zh: "我们的行为在倾听和同理心方面起到了模范作用，因为我们知道这为整个组织奠定了基调。" } },
+
+  // ===== Alignment =====
+  { id: "q17", category: "Alignment", text: { en: "As an executive team, we have a shared, specific view of enterprise strategy over the next 3–5 years.", zh: "作为高管团队，我们对企业战略以及未来 3–5 年“成功意味着什么”有共同、明确且最新的共识。" } },
+  { id: "q18", category: "Alignment", text: { en: "We are aligned on the few critical priorities that must be delivered in the next 12–24 months.", zh: "我们在未来 12–24 个月必须完成的少数关键优先级事项上达成一致，并以此指导权衡取舍。" } },
+  { id: "q19", category: "Alignment", text: { en: "Our functional goals are explicitly linked to agreed enterprise priorities.", zh: "我们个人的职能或业务单元目标与既定的企业优先级事项有明确关联。" } },
+  { id: "q20", category: "Alignment", text: { en: "We make decisions primarily from an enterprise perspective, not functional turf.", zh: "在本团队中，我们主要从企业整体视角做决策，而非基于部门地盘或政治考量。" } },
+  { id: "q21", category: "Alignment", text: { en: "We provide the organization with consistent messages about strategy and priorities.", zh: "即使决策艰难，我们仍能向组织传递一致的战略、重点和绩效信息。" } },
+  { id: "q22", category: "Alignment", text: { en: "Our resource allocation matches our stated strategic priorities.", zh: "我们在资本、人才和时间方面的资源配置，与所宣称的战略重点保持一致。" } },
+  { id: "q23", category: "Alignment", text: { en: "We have clear decision rights and governance for major enterprise choices.", zh: "对于重大的企业级决策，我们有清晰且达成共识的决策权和治理机制（谁来决定、如何决定、何时决定）。" } },
+  { id: "q24", category: "Alignment", text: { en: "We regularly review and adjust priorities together in response to external shifts.", zh: "面对外部变化，我们会作为团队定期共同回顾并调整优先事项，而不是各自为政。" } },
+  { id: "q25", category: "Alignment", text: { en: "We visibly close the loop with the organization on big decisions.", zh: "对于重大决策，我们会向组织清楚地“闭环”沟通：我们决定了什么、为什么这样决定，以及这对员工意味着什么。" } },
+
+  // ===== Purpose =====
+  { id: "q26", category: "Purpose", text: { en: "As an executive team, we share a compelling story of why our organization exists.", zh: "作为高管团队，我们对组织存在的意义及其希望产生的影响，有着一个引人入胜、连贯一致的叙述。" } },
+  { id: "q27", category: "Purpose", text: { en: "I personally feel a strong sense of purpose in the work we do as an executive team.", zh: "除了财务结果之外，我个人在高管团队的工作中感受到强烈的使命感。" } },
+  { id: "q28", category: "Purpose", text: { en: "Our discussions connect strategic decisions back to mission and values.", zh: "我们的讨论经常将战略决策回溯到我们的使命和价值观。" } },
+  { id: "q29", category: "Purpose", text: { en: "We consider long-term value creation in strategic trade-offs.", zh: "在战略取舍中，我们会明确考虑长期价值创造（客户、员工、社区、环境）。" } },
+  { id: "q30", category: "Purpose", text: { en: "We ensure purpose and values guide behavior in crises.", zh: "我们确保使命和价值观不仅体现在顺境中，也体现在危机和两难情境中的处理方式上。" } },
+  { id: "q31", category: "Purpose", text: { en: "People across levels would recognize the same core purpose we describe.", zh: "我相信不同层级的员工，会认同我们在高管团队中所描述的核心使命。" } },
+  { id: "q32", category: "Purpose", text: { en: "My work on this executive team aligns with my personal values.", zh: "我在高管团队中的工作，与我个人的价值观和贡献感是一致的。" } },
+  { id: "q33", category: "Purpose", text: { en: "We actively steward organizational culture.", zh: "我们积极守护组织文化，而不仅仅关注财务和运营结果。" } },
+
+  // ===== Psychological Safety =====
+  { id: "q34", category: "Psychological Safety", text: { en: "I can raise dissenting views without fear of negative career consequences.", zh: "在本高管团队中，我可以提出不同意见或挑战既有假设，而无需担心对职业发展产生负面影响。" } },
+  { id: "q35", category: "Psychological Safety", text: { en: "We can admit when we do not know something without losing credibility.", zh: "我们可以坦然承认自己不知道某些事情或需要帮助，而不会因此失去威信。" } },
+  { id: "q36", category: "Psychological Safety", text: { en: "When risks are raised, we respond with curiosity, not defensiveness.", zh: "当有人提出风险、担忧或“不愿面对的真相”时，我们会以好奇心和解决问题的态度回应，而非防御。" } },
+  { id: "q37", category: "Psychological Safety", text: { en: "Robust debate is welcomed when handled respectfully.", zh: "只要出于企业整体利益并保持尊重，热烈甚至激烈的辩论是受欢迎的。" } },
+  { id: "q38", category: "Psychological Safety", text: { en: "We surface and learn from failures openly.", zh: "在这一层级上，我们会公开复盘失败的举措，而不是掩盖或粉饰。" } },
+  { id: "q39", category: "Psychological Safety", text: { en: "I feel safe naming issues in our own executive team effectiveness.", zh: "我可以安全地指出我们作为高管团队自身效能方面的问题（如互动方式、决策质量、能力差距）。" } },
+  { id: "q40", category: "Psychological Safety", text: { en: "Direct reports can bring problems and half-baked ideas without fear.", zh: "我们明确让直接下属知道，可以向我们反映问题或提出不成熟的想法，而不必担心后果。" } },
+  { id: "q41", category: "Psychological Safety", text: { en: "Our behavior makes it easier for teams below us to speak up.", zh: "我们在这个会议室里的行为方式，使我们的下属团队更愿意开口发声、大胆尝试并报告问题。" } }
+]; // 
+
+/* INIT */
+const params = new URLSearchParams(window.location.search);
+const lang = params.get("lang") === "zh" ? "zh" : "en";
+document.title =
+  lang === "zh"
+    ? "TEAMSBridge™ 高管团队诊断"
+    : "TEAMSBridge™ Executive Team Diagnostic";
+const T = COPY[lang];
+
+document.getElementById("title").textContent = T.title;
+document.getElementById("subtitle").textContent = T.subtitle;
+document.getElementById("submitBtn").textContent = T.submit;
+
+document.getElementById("clientField").value = params.get("client") || "Not specified";
+document.getElementById("langField").value = lang;
+
+const container = document.getElementById("questions");
+
+QUESTIONS.forEach((q, idx) => {
+  const div = document.createElement("div");
+  div.className = "question";
+  div.dataset.qid = q.id;
+
+  div.innerHTML = `
+    <p>${idx + 1}. ${q.text[lang]}</p>
+    ${T.scale.map((label, i) => `
+      <label>
+        <input type="radio" name="${q.id}" value="${i + 1}">
+        ${label}
+      </label>
+    `).join("")}
+  `;
+
+  /* Remove highlight when answered */
+  div.addEventListener("change", () => {
+    div.classList.remove("unanswered");
+  });
+
+  container.appendChild(div);
+});
+
+/* SUBMIT */
+const form = document.getElementById("surveyForm");
+const statusMsg = document.getElementById("status");
+const submitBtn = document.getElementById("submitBtn");
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  let firstUnanswered = null;
+
+  // Clear previous highlights
+  document.querySelectorAll(".question").forEach(q => {
+    q.classList.remove("unanswered");
+  });
+
+  // Validate
+  for (const q of QUESTIONS) {
+    const answered = form.querySelector(`input[name="${q.id}"]:checked`);
+    if (!answered) {
+      const qDiv = document.querySelector(`.question[data-qid="${q.id}"]`);
+      qDiv.classList.add("unanswered");
+      if (!firstUnanswered) firstUnanswered = qDiv;
+    }
+  }
+
+  if (firstUnanswered) {
+    firstUnanswered.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+
+  submitBtn.disabled = true;
+  statusMsg.textContent = lang === "zh" ? "正在提交..." : "Submitting...";
+
+  const formData = new FormData(form);
+  const encodedData = new URLSearchParams(formData);
+
+  try {
+    await fetch(
+      "https://script.google.com/macros/s/AKfycbyf5AZOyEbusAJcKNUfj0OZ_hS2YKCnTyfJeHnZAz9mEBqM5BeUp2ccmwBUpUyI-gw6wQ/exec",
+      {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: encodedData.toString()
+      }
+    );
+
+    statusMsg.style.color = "#059669";
+    statusMsg.textContent = T.success;
+    document.getElementById("subtitle").textContent =
+      lang === "zh"
+        ? "诊断已完成，感谢您的参与。"
+        : "Thank you for completing the diagnostic.";
+
+
+    form.style.display = "none";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+  } catch (error) {
+    submitBtn.disabled = false;
+    statusMsg.style.color = "#dc2626";
+    statusMsg.textContent =
+      lang === "zh" ? "提交失败，请重试。" : "Submission failed. Please try again.";
+  }
+});
+</script>
+</body>
+</html>

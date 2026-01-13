@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Select Language</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #f5f7fa;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 120px auto;
+      background: #ffffff;
+      padding: 48px;
+      border-radius: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 26px;
+      margin-bottom: 32px;
+      color: #111827;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      font-size: 16px;
+      margin-bottom: 16px;
+      background-color: #111827;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #000;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Select your language<br>选择语言</h1>
+
+    <button onclick="go('en')">English</button>
+    <button onclick="go('zh')">中文（简体）</button>
+  </div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const client = params.get("client");
+
+  function go(lang) {
+    const q = new URLSearchParams();
+    if (client) q.set("client", client);
+    q.set("lang", lang);
+
+    window.location.href = `intro.html?${q.toString()}`;
+  }
+</script>
+</body>
+</html>
